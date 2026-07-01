@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Stored Procedure no MySQL - Aula Prática | Controle de Materiais de Obra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F3EA;
+    --paper-2:#EFE8D8;
+    --line:#D9CFB8;
+    --navy:#112A43;
+    --navy-2:#0C1F33;
+    --blueprint:#1D5A7A;
+    --blueprint-light:#6FA9C4;
+    --orange:#E8622C;
+    --orange-dark:#B84418;
+    --ink:#1B2833;
+    --muted:#5C6B72;
+    --ok:#3F7D5C;
+    --warn:#C9910F;
+    --code-bg:#0C1F33;
+    --code-ink:#DCE7EE;
+    --radius:14px;
+    --maxw:880px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    line-height:1.6;
+    -webkit-text-size-adjust:100%;
+    overflow-x:hidden;
+  }
+  img,svg{max-width:100%;display:block;}
+  a{color:var(--blueprint);}
+  h1,h2,h3,h4{
+    font-family:'Space Grotesk',system-ui,sans-serif;
+    color:var(--navy);
+    line-height:1.2;
+    margin:0 0 .5em 0;
+  }
+  p{margin:0 0 1em 0;}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px;}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+
+  /* ===== Blueprint grid background on hero ===== */
+  .hero{
+    background:
+      linear-gradient(rgba(17,42,67,.94),rgba(17,42,67,.97)),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 28px);
+    background-color:var(--navy);
+    color:#EAF1F6;
+    padding:44px 0 34px;
+    position:relative;
+    border-bottom:6px solid var(--orange);
+  }
+  .stamp{
+    border:1.5px solid rgba(255,255,255,.35);
+    border-radius:10px;
+    padding:18px 20px;
+    display:grid;
+    gap:4px;
+  }
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.72rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--blueprint-light);
+    margin-bottom:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:9px;height:9px;
+    background:var(--orange);
+    border-radius:2px;
+    display:inline-block;
+    transform:rotate(45deg);
+  }
+  .hero h1{
+    color:#fff;
+    font-size:clamp(1.5rem,5.2vw,2.35rem);
+    margin:0 0 .3em 0;
+  }
+  .hero .subtitle{
+    color:#C9D8E2;
+    font-size:clamp(.95rem,2.6vw,1.08rem);
+    max-width:56ch;
+    margin:0 0 18px 0;
+  }
+  .meta-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:6px;
+  }
+  .meta-chip{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.74rem;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.22);
+    color:#DCE7EE;
+    padding:6px 11px;
+    border-radius:100px;
+    white-space:nowrap;
+  }
+  .meta-chip b{color:var(--orange);}
+
+  /* ===== Sticky nav ===== */
+  nav.tabs{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:rgba(247,243,234,.96);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  nav.tabs .tabs-inner{
+    max-width:var(--maxw);
+    margin:0 auto;
+    display:flex;
+    gap:6px;
+    overflow-x:auto;
+    padding:10px 20px;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+  }
+  nav.tabs .tabs-inner::-webkit-scrollbar{height:4px;}
+  nav.tabs .tabs-inner::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+  nav.tabs a{
+    flex:0 0 auto;
+    text-decoration:none;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.78rem;
+    color:var(--navy);
+    background:#fff;
+    border:1px solid var(--line);
+    padding:7px 13px;
+    border-radius:100px;
+    white-space:nowrap;
+    transition:.15s;
+  }
+  nav.tabs a:hover{border-color:var(--blueprint);color:var(--blueprint);}
+  nav.tabs a.active{
+    background:var(--navy);
+    color:#fff;
+    border-color:var(--navy);
+  }
+
+  /* ===== Sections ===== */
+  main{padding:36px 0 20px;}
+  section.block{padding:30px 0 10px;}
+  .block-head{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:26px;
+    padding-bottom:14px;
+    border-bottom:3px solid var(--navy);
+  }
+  .block-num{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:1.9rem;
+    color:#fff;
+    background:var(--orange);
+    width:54px;height:54px;
+    min-width:54px;
+    border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .block-head-text h2{font-size:clamp(1.3rem,4vw,1.7rem);margin-bottom:2px;}
+  .block-head-text .tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.78rem;
+    color:var(--muted);
+  }
+
+  .step{
+    margin:30px 0;
+    padding-left:18px;
+    border-left:3px solid var(--paper-2);
+  }
+  .step h3{
+    font-size:1.12rem;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .step h3 .idx{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--orange-dark);
+    font-size:.85em;
+  }
+  .step h4{font-size:.98rem;margin-top:1.1em;}
+
+  /* ===== Callout boxes ===== */
+  .callout{
+    border-radius:var(--radius);
+    padding:16px 18px;
+    margin:18px 0;
+    font-size:.96rem;
+    border:1px solid transparent;
+  }
+  .callout .label{
+    display:block;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.72rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    margin-bottom:6px;
+    font-weight:600;
+  }
+  .callout.tip{background:#EAF3EE;border-color:#C6E1D0;}
+  .callout.tip .label{color:var(--ok);}
+  .callout.warn{background:#FBF1DE;border-color:#EED6A0;}
+  .callout.warn .label{color:var(--warn);}
+  .callout.info{background:#E9F1F6;border-color:#C4DCE8;}
+  .callout.info .label{color:var(--blueprint);}
+
+  /* ===== Code blocks ===== */
+  .sql-card{
+    margin:16px 0 22px;
+    border-radius:var(--radius);
+    overflow:hidden;
+    border:1px solid #0A1A2A;
+    box-shadow:0 6px 18px -8px rgba(12,31,51,.35);
+  }
+  .sql-card .bar{
+    background:#0A1A2A;
+    padding:9px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .sql-card .bar .dots{display:flex;gap:6px;}
+  .sql-card .bar .dots span{width:9px;height:9px;border-radius:50%;background:#3A4E60;}
+  .sql-card .bar .filename{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.75rem;
+    color:#8FA6B5;
+    flex:1;
+    text-align:center;
+  }
+  .sql-card .bar button.copy-btn{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.7rem;
+    background:transparent;
+    border:1px solid #2B4257;
+    color:#8FA6B5;
+    padding:4px 9px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .sql-card .bar button.copy-btn:hover{border-color:var(--orange);color:#fff;}
+  .sql-card pre{
+    margin:0;
+    padding:16px 18px;
+    background:var(--code-bg);
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .sql-card code{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.86rem;
+    color:var(--code-ink);
+    white-space:pre;
+    line-height:1.65;
+  }
+  .kw{color:#7FC8E0;font-weight:600;}
+  .str{color:#E3B75C;}
+  .cmt{color:#6E8598;font-style:italic;}
+
+  /* ===== Definition cards (replace tables for mobile safety) ===== */
+  .def-grid{
+    display:grid;
+    gap:10px;
+    margin:16px 0;
+  }
+  .def-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 15px;
+  }
+  .def-card .k{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.82rem;
+    color:var(--orange-dark);
+    font-weight:600;
+    display:block;
+    margin-bottom:3px;
+    word-break:break-word;
+  }
+  .def-card .v{color:var(--ink);font-size:.94rem;}
+
+  .compare-grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:12px;
+    margin:16px 0;
+  }
+  @media(min-width:640px){.compare-grid{grid-template-columns:1fr 1fr;}}
+  .compare-col{
+    border-radius:12px;
+    padding:14px 16px;
+    border:1px solid var(--line);
+    background:#fff;
+  }
+  .compare-col.no{border-top:4px solid #C7714B;}
+  .compare-col.yes{border-top:4px solid var(--ok);}
+  .compare-col h4{font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;font-family:'JetBrains Mono',monospace;}
+  .compare-col code{
+    display:block;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.82rem;
+    background:var(--paper-2);
+    padding:6px 9px;
+    border-radius:6px;
+    margin:6px 0;
+    overflow-x:auto;
+    white-space:pre;
+  }
+
+  /* ===== Objectives list ===== */
+  ul.obj-list{list-style:none;margin:16px 0;padding:0;display:grid;gap:8px;}
+  ul.obj-list li{
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:11px 14px;
+    font-size:.95rem;
+  }
+  ul.obj-list li::before{
+    content:"✓";
+    color:#fff;
+    background:var(--ok);
+    min-width:20px;height:20px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:.68rem;
+    margin-top:2px;
+  }
+
+  /* ===== Ruler divider (signature element) ===== */
+  .ruler{
+    position:relative;
+    padding:46px 0 40px;
+    background:var(--navy-2);
+    overflow:hidden;
+  }
+  .ruler .wrap{position:relative;z-index:2;}
+  .ruler-svg{width:100%;height:auto;display:block;}
+  .ruler-caption{
+    text-align:center;
+    color:#9FB6C4;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.78rem;
+    margin-top:14px;
+    letter-spacing:.06em;
+  }
+  .ruler-caption b{color:var(--orange);}
+
+  /* ===== Activities ===== */
+  .checklist{display:grid;gap:10px;margin:18px 0;}
+  .check-item{
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .check-item:hover{border-color:var(--blueprint-light);}
+  .check-item.done{background:#EAF3EE;border-color:#C6E1D0;}
+  .check-item.done .step-text{text-decoration:line-through;color:var(--muted);}
+  .check-item input{
+    margin-top:3px;
+    width:18px;height:18px;
+    accent-color:var(--ok);
+    flex:0 0 auto;
+  }
+  .check-item .step-text{font-size:.95rem;}
+  .check-item .step-text code{
+    background:var(--paper-2);
+    padding:1px 6px;
+    border-radius:5px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.85em;
+  }
+  .progress-bar-outer{
+    height:8px;background:var(--paper-2);border-radius:100px;overflow:hidden;margin:14px 0 6px;
+  }
+  .progress-bar-inner{
+    height:100%;width:0%;background:var(--orange);transition:width .25s;
+  }
+  .progress-label{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--muted);}
+
+  .exercise-grid{display:grid;gap:14px;margin:18px 0;}
+  .exercise-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px 18px;
+    position:relative;
+  }
+  .exercise-card .exnum{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    color:var(--blueprint);
+    font-size:.82rem;
+    display:block;
+    margin-bottom:6px;
+    letter-spacing:.03em;
+  }
+  .exercise-card.hard{border-left:4px solid var(--orange);}
+
+  details.reveal{
+    margin:18px 0;
+    border:1px dashed var(--blueprint-light);
+    border-radius:var(--radius);
+    background:#fff;
+    padding:4px 4px;
+  }
+  details.reveal summary{
+    cursor:pointer;
+    list-style:none;
+    padding:12px 16px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:.85rem;
+    color:var(--blueprint);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    user-select:none;
+  }
+  details.reveal summary::-webkit-details-marker{display:none;}
+  details.reveal summary::before{
+    content:"▶";
+    font-size:.65em;
+    transition:transform .2s;
+  }
+  details.reveal[open] summary::before{transform:rotate(90deg);}
+  details.reveal .reveal-body{padding:0 16px 16px;}
+
+  /* ===== Errors table replacement ===== */
+  .error-list{display:grid;gap:12px;margin:16px 0;}
+  .error-item{
+    background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 15px;
+    display:grid;gap:6px;
+  }
+  .error-item .err{
+    font-family:'JetBrains Mono',monospace;
+    color:#B23A2E;
+    font-size:.88rem;
+    font-weight:600;
+  }
+  .error-item .fix{font-size:.9rem;color:var(--ink);}
+  .error-item .fix b{color:var(--ok);}
+
+  footer{
+    background:var(--navy);
+    color:#B9C9D4;
+    padding:30px 0 90px;
+    margin-top:30px;
+    font-size:.85rem;
+  }
+  footer .wrap{display:grid;gap:6px;}
+  footer strong{color:#fff;}
+
+  .top-btn{
+    position:fixed;
+    right:16px;bottom:16px;
+    background:var(--orange);
+    color:#fff;
+    border:none;
+    width:46px;height:46px;
+    border-radius:50%;
+    font-size:1.1rem;
+    box-shadow:0 6px 16px -4px rgba(184,68,24,.5);
+    cursor:pointer;
+    display:none;
+    align-items:center;justify-content:center;
+    z-index:60;
+  }
+  .top-btn.show{display:flex;}
+
+  @media (max-width:480px){
+    .hero{padding:32px 0 26px;}
+    .stamp{padding:14px 15px;}
+    .block-num{width:44px;height:44px;font-size:1.5rem;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    *{transition:none!important;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="stamp">
+      <span class="eyebrow">Apostila prática · Aula de banco de dados</span>
+      <h1>Stored Procedure no MySQL Workbench</h1>
+      <p class="subtitle">Mini-projeto: Controle Simples de Materiais de Obra - cimento, areia, tijolo e brita como base para aprender a lógica de uma procedure, do zero.</p>
+      <div class="meta-row">
+        <span class="meta-chip">⏱ <b>2h</b> de aula (2 momentos de 1h)</span>
+        <span class="meta-chip">🎯 Nível <b>iniciante</b></span>
+        <span class="meta-chip">🗄 Banco <b>aula_procedure_basica</b></span>
+        <span class="meta-chip">💻 <b>MySQL Workbench</b></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Navegação da aula">
+  <div class="tabs-inner" id="tabsInner">
+    <a href="#inicio" data-target="inicio">Início</a>
+    <a href="#momento1" data-target="momento1">Momento 1 · Fundamentos</a>
+    <a href="#momento2" data-target="momento2">Momento 2 · Praticando</a>
+    <a href="#atividades" data-target="atividades">Atividades Práticas</a>
+  </div>
+</nav>
+
+<main>
+  <div class="wrap">
+
+    <section id="inicio" class="block">
+      <div class="callout info">
+        <span class="label">Objetivo do material</span>
+        Esta apostila foi elaborada para uma aula inicial. O objetivo não é criar um sistema completo, mas compreender a lógica básica de uma Stored Procedure - passo a passo, sem pressa.
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">01</span> O que vamos aprender nesta aula</h3>
+        <p>Nesta aula, vamos aprender o básico de Stored Procedure usando o MySQL Workbench.</p>
+        <p><strong>Ao final da aula, você deverá conseguir:</strong></p>
+        <ul class="obj-list">
+          <li>Entender o que é uma Stored Procedure</li>
+          <li>Criar uma procedure simples com <code>CREATE PROCEDURE</code></li>
+          <li>Executar uma procedure com <code>CALL</code></li>
+          <li>Usar parâmetros de entrada com <code>IN</code></li>
+          <li>Criar pequenas validações com <code>IF</code></li>
+          <li>Entender, de forma inicial, o uso de <code>DECLARE</code> e <code>SIGNAL</code></li>
+        </ul>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">02</span> O que é uma Stored Procedure?</h3>
+        <p>Uma Stored Procedure é uma sequência de comandos SQL salva dentro do banco de dados. Depois que ela é criada, podemos executá-la várias vezes usando apenas o comando <code>CALL</code>.</p>
+        <p>Pense em uma procedure como uma <strong>"receita pronta"</strong>. Em vez de escrever os mesmos comandos SQL toda vez, deixamos esses comandos guardados no banco e chamamos quando for necessário.</p>
+
+        <div class="compare-grid">
+          <div class="compare-col no">
+            <h4>Sem procedure</h4>
+            <code>SELECT * FROM materiais_obra;</code>
+            <code>INSERT INTO materiais_obra (...)
+VALUES (...);</code>
+            <code>UPDATE materiais_obra SET ...
+WHERE ...;</code>
+          </div>
+          <div class="compare-col yes">
+            <h4>Com procedure</h4>
+            <code>CALL sp_listar_materiais();</code>
+            <code>CALL sp_cadastrar_material(...);</code>
+            <code>CALL sp_adicionar_estoque(...);</code>
+          </div>
+        </div>
+
+        <div class="callout tip">
+          <span class="label">Para lembrar</span>
+          No início, o mais importante é entender que a procedure guarda comandos SQL para reaproveitamento. A parte avançada pode ser aprendida depois.
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MOMENTO 1 ============ -->
+    <section id="momento1" class="block">
+      <div class="block-head">
+        <div class="block-num">1</div>
+        <div class="block-head-text">
+          <h2>Momento 1 - Fundamentos</h2>
+          <span class="tag">⏱ Duração sugerida: 60 minutos</span>
+        </div>
+      </div>
+      <p>Neste primeiro momento vamos entender o conceito, montar o banco de dados do mini-projeto e criar as duas primeiras procedures: uma para <strong>listar</strong> e outra para <strong>buscar</strong> com parâmetro.</p>
+
+      <div class="step">
+        <h3><span class="idx">03</span> Estrutura básica de uma procedure</h3>
+        <p>Toda Stored Procedure segue o mesmo esqueleto. Memorize esta estrutura - ela vai se repetir em todos os exemplos da aula.</p>
+
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">estrutura_basica.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>DELIMITER //
+
+CREATE PROCEDURE nome_da_procedure()
+BEGIN
+  -- comandos SQL aqui dentro
+END //
+
+DELIMITER ;</code></pre>
+        </div>
+
+        <p>Agora vamos entender cada parte de forma simples:</p>
+        <div class="def-grid">
+          <div class="def-card"><span class="k">DELIMITER //</span><span class="v">Troca temporariamente o sinal que indica o fim do comando. Isso evita confusão com os pontos e vírgulas usados dentro da procedure.</span></div>
+          <div class="def-card"><span class="k">CREATE PROCEDURE</span><span class="v">Cria uma nova procedure no banco de dados.</span></div>
+          <div class="def-card"><span class="k">nome_da_procedure()</span><span class="v">É o nome escolhido para a procedure. Os parênteses são obrigatórios.</span></div>
+          <div class="def-card"><span class="k">BEGIN</span><span class="v">Marca onde começam os comandos que a procedure vai executar.</span></div>
+          <div class="def-card"><span class="k">END //</span><span class="v">Marca o final da procedure. O <code>//</code> indica o fim verdadeiro da criação.</span></div>
+          <div class="def-card"><span class="k">DELIMITER ;</span><span class="v">Volta o MySQL ao padrão normal, usando ponto e vírgula como finalizador.</span></div>
+          <div class="def-card"><span class="k">CALL</span><span class="v">Executa uma procedure que já foi criada.</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">04</span> O mini-projeto da aula</h3>
+        <p>O projeto será propositalmente simples. Vamos criar uma tabela para controlar materiais usados em uma obra, como cimento, areia, tijolo e brita.</p>
+        <p>A tabela terá apenas informações básicas: código do material, nome do material, unidade de medida, quantidade em estoque e valor unitário.</p>
+        <p>Com base nessa tabela, vamos criar procedures para <strong>listar</strong> materiais, <strong>cadastrar</strong> novo material, <strong>buscar</strong> material pelo código e <strong>adicionar</strong> estoque.</p>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">05</span> Criando o banco de dados e a tabela</h3>
+        <p>Abra o MySQL Workbench, crie uma nova aba SQL e execute o script abaixo:</p>
+
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">criar_banco.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>DROP DATABASE IF EXISTS aula_procedure_basica;
+CREATE DATABASE aula_procedure_basica;
+USE aula_procedure_basica;
+
+CREATE TABLE materiais_obra (
+  idMaterial INT AUTO_INCREMENT PRIMARY KEY,
+  nomeMaterial VARCHAR(100) NOT NULL,
+  unidadeMedida VARCHAR(20) NOT NULL,
+  quantidadeEstoque DECIMAL(10,2) DEFAULT 0,
+  valorUnitario DECIMAL(10,2) DEFAULT 0
+);</code></pre>
+        </div>
+
+        <p>Explicação da tabela:</p>
+        <div class="def-grid">
+          <div class="def-card"><span class="k">idMaterial</span><span class="v">Código automático do material.</span></div>
+          <div class="def-card"><span class="k">nomeMaterial</span><span class="v">Nome do material, como Cimento ou Areia.</span></div>
+          <div class="def-card"><span class="k">unidadeMedida</span><span class="v">Forma de medida, como Saco, m³ ou Unidade.</span></div>
+          <div class="def-card"><span class="k">quantidadeEstoque</span><span class="v">Quantidade disponível em estoque.</span></div>
+          <div class="def-card"><span class="k">valorUnitario</span><span class="v">Valor de uma unidade do material.</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">06</span> Inserindo dados para teste</h3>
+        <p>Agora vamos inserir alguns materiais para usar durante a aula:</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">inserir_dados.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>INSERT INTO materiais_obra
+(nomeMaterial, unidadeMedida, quantidadeEstoque, valorUnitario)
+VALUES
+('Cimento CP II', 'Saco', 50, 38.50),
+('Areia Média', 'm³', 20, 120.00),
+('Tijolo Cerâmico', 'Unidade', 1000, 0.90),
+('Brita 1', 'm³', 15, 145.00);</code></pre>
+        </div>
+        <p>Para conferir os dados cadastrados, execute:</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">conferir.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>SELECT * FROM materiais_obra;</code></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">07</span> Primeira procedure: listar todos os materiais</h3>
+        <p>A primeira procedure será bem simples. Ela apenas lista todos os materiais cadastrados.</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">sp_listar_materiais.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>DELIMITER //
+
+CREATE PROCEDURE sp_listar_materiais()
+BEGIN
+  SELECT * FROM materiais_obra;
+END //
+
+DELIMITER ;</code></pre>
+        </div>
+        <p>Para executar a procedure, use:</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">executar.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>CALL sp_listar_materiais();</code></pre>
+        </div>
+        <div class="callout tip">
+          <span class="label">Entendimento principal</span>
+          Depois que a procedure foi criada, não precisamos escrever <code>SELECT * FROM materiais_obra</code> toda vez. Podemos usar <code>CALL sp_listar_materiais();</code>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">08</span> Procedure com parâmetro IN: buscar material pelo código</h3>
+        <p>Agora a procedure vai receber uma informação: o código do material que desejamos pesquisar. Para isso usamos o parâmetro <code>IN</code>.</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">sp_buscar_material.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>DELIMITER //
+
+CREATE PROCEDURE sp_buscar_material(IN p_idMaterial INT)
+BEGIN
+  SELECT *
+  FROM materiais_obra
+  WHERE idMaterial = p_idMaterial;
+END //
+
+DELIMITER ;</code></pre>
+        </div>
+        <p>Executando a procedure:</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">executar.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>CALL sp_buscar_material(1);</code></pre>
+        </div>
+        <p>Nesse exemplo, o número 1 entra na procedure e é usado no filtro <code>WHERE</code>.</p>
+        <div class="def-grid">
+          <div class="def-card"><span class="k">IN p_idMaterial INT</span><span class="v">A procedure recebe um número inteiro.</span></div>
+          <div class="def-card"><span class="k">WHERE idMaterial = p_idMaterial</span><span class="v">Filtra o material com o código informado.</span></div>
+          <div class="def-card"><span class="k">CALL sp_buscar_material(1)</span><span class="v">Executa a procedure enviando o código 1.</span></div>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <span class="label">Fim do Momento 1</span>
+        Até aqui você já sabe criar banco, tabela, inserir dados e construir duas procedures (listar e buscar). Faça uma pausa curta antes de seguir para o Momento 2.
+      </div>
+    </section>
+
+    <!-- ===== Divisor "trena" entre os momentos ===== -->
+    <div class="ruler" aria-hidden="true">
+      <div class="wrap">
+        <svg class="ruler-svg" viewBox="0 0 800 70" xmlns="http://www.w3.org/2000/svg">
+          <line x1="0" y1="35" x2="800" y2="35" stroke="#3A5670" stroke-width="2"/>
+          <g stroke="#6FA9C4" stroke-width="2">
+            <line x1="0" y1="20" x2="0" y2="50"/>
+            <line x1="80" y1="24" x2="80" y2="46"/>
+            <line x1="160" y1="20" x2="160" y2="50"/>
+            <line x1="240" y1="24" x2="240" y2="46"/>
+            <line x1="320" y1="20" x2="320" y2="50"/>
+            <line x1="400" y1="12" x2="400" y2="58"/>
+            <line x1="480" y1="20" x2="480" y2="50"/>
+            <line x1="560" y1="24" x2="560" y2="46"/>
+            <line x1="640" y1="20" x2="640" y2="50"/>
+            <line x1="720" y1="24" x2="720" y2="46"/>
+            <line x1="800" y1="20" x2="800" y2="50"/>
+          </g>
+          <circle cx="400" cy="10" r="4" fill="#E8622C"/>
+          <text x="400" y="4" text-anchor="middle" fill="#E8622C" font-family="JetBrains Mono, monospace" font-size="10">30min</text>
+          <text x="0" y="66" text-anchor="start" fill="#9FB6C4" font-family="JetBrains Mono, monospace" font-size="10">00:00</text>
+          <text x="800" y="66" text-anchor="end" fill="#9FB6C4" font-family="JetBrains Mono, monospace" font-size="10">60:00</text>
+        </svg>
+        <p class="ruler-caption">Assim como se mede uma parede com a trena - <b>Momento 1 concluído</b>. Vamos para a segunda hora de aula: cadastro, atualização e validação.</p>
+      </div>
+    </div>
+
+    <!-- ============ MOMENTO 2 ============ -->
+    <section id="momento2" class="block">
+      <div class="block-head">
+        <div class="block-num">2</div>
+        <div class="block-head-text">
+          <h2>Momento 2 - Praticando</h2>
+          <span class="tag">⏱ Duração sugerida: 60 minutos</span>
+        </div>
+      </div>
+      <p>Agora vamos avançar: cadastrar materiais novos, dar entrada em estoque, validar dados com <code>IF</code>/<code>SIGNAL</code> e usar <code>DECLARE</code> para variáveis. Fechamos com erros comuns, comandos úteis e o resumo da aula.</p>
+
+      <div class="step">
+        <h3><span class="idx">09</span> Procedure para cadastrar material</h3>
+        <p>Agora vamos criar uma procedure para cadastrar um novo material. Ela vai receber quatro informações: nome, unidade, quantidade e valor unitário.</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">sp_cadastrar_material.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>DELIMITER //
+
+CREATE PROCEDURE sp_cadastrar_material(
+  IN p_nomeMaterial VARCHAR(100),
+  IN p_unidadeMedida VARCHAR(20),
+  IN p_quantidadeEstoque DECIMAL(10,2),
+  IN p_valorUnitario DECIMAL(10,2)
+)
+BEGIN
+  INSERT INTO materiais_obra
+  (nomeMaterial, unidadeMedida, quantidadeEstoque, valorUnitario)
+  VALUES
+  (p_nomeMaterial, p_unidadeMedida, p_quantidadeEstoque, p_valorUnitario);
+END //
+
+DELIMITER ;</code></pre>
+        </div>
+        <p>Executando a procedure:</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">executar.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>CALL sp_cadastrar_material('Vergalhão 10mm', 'Barra', 100, 42.00);
+
+CALL sp_listar_materiais();</code></pre>
+        </div>
+        <p>Observe que o cadastro foi feito usando <code>CALL</code>. A procedure recebeu os valores e executou o <code>INSERT</code> internamente.</p>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">10</span> Procedure para adicionar estoque</h3>
+        <p>Agora vamos criar uma procedure para aumentar a quantidade em estoque de um material. Ela vai receber o código do material e a quantidade que será adicionada.</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">sp_adicionar_estoque.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>DELIMITER //
+
+CREATE PROCEDURE sp_adicionar_estoque(
+  IN p_idMaterial INT,
+  IN p_quantidade DECIMAL(10,2)
+)
+BEGIN
+  UPDATE materiais_obra
+  SET quantidadeEstoque = quantidadeEstoque + p_quantidade
+  WHERE idMaterial = p_idMaterial;
+END //
+
+DELIMITER ;</code></pre>
+        </div>
+        <p>Executando:</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">executar.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>CALL sp_adicionar_estoque(1, 10);
+
+CALL sp_buscar_material(1);</code></pre>
+        </div>
+        <p>Se o material 1 tinha 50 unidades em estoque, depois da execução ele passará a ter 60.</p>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">11</span> Validação simples usando IF e SIGNAL</h3>
+        <p>Nem todo valor informado deve ser aceito. Por exemplo, não faz sentido adicionar estoque com quantidade zero ou negativa. Para impedir isso, podemos usar <code>IF</code> e <code>SIGNAL</code>.</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">sp_adicionar_estoque_validado.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>DELIMITER //
+
+CREATE PROCEDURE sp_adicionar_estoque_validado(
+  IN p_idMaterial INT,
+  IN p_quantidade DECIMAL(10,2)
+)
+BEGIN
+  IF p_quantidade <= 0 THEN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'A quantidade deve ser maior que zero.';
+  END IF;
+
+  UPDATE materiais_obra
+  SET quantidadeEstoque = quantidadeEstoque + p_quantidade
+  WHERE idMaterial = p_idMaterial;
+END //
+
+DELIMITER ;</code></pre>
+        </div>
+        <p>Teste com valor correto:</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">teste_ok.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>CALL sp_adicionar_estoque_validado(2, 5);</code></pre>
+        </div>
+        <p>Teste com valor incorreto:</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">teste_erro.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>CALL sp_adicionar_estoque_validado(2, 0);</code></pre>
+        </div>
+        <p>Nesse segundo teste, o MySQL deve mostrar uma mensagem de erro, porque a quantidade informada não é válida.</p>
+        <div class="def-grid">
+          <div class="def-card"><span class="k">IF</span><span class="v">Verifica se uma condição é verdadeira.</span></div>
+          <div class="def-card"><span class="k">SIGNAL</span><span class="v">Interrompe a execução e mostra uma mensagem de erro.</span></div>
+          <div class="def-card"><span class="k">SQLSTATE 45000</span><span class="v">Código usado para erro personalizado no MySQL.</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">12</span> Exemplo básico com DECLARE</h3>
+        <p>O <code>DECLARE</code> cria uma variável dentro da procedure. Essa variável serve para guardar um valor temporariamente. No exemplo abaixo, vamos calcular o valor total do estoque de um material.</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">sp_calcular_total_material.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>DELIMITER //
+
+CREATE PROCEDURE sp_calcular_total_material(
+  IN p_idMaterial INT
+)
+BEGIN
+  DECLARE total DECIMAL(10,2);
+
+  SELECT quantidadeEstoque * valorUnitario
+  INTO total
+  FROM materiais_obra
+  WHERE idMaterial = p_idMaterial;
+
+  SELECT total AS valor_total_do_material;
+END //
+
+DELIMITER ;</code></pre>
+        </div>
+        <p>Executando:</p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">executar.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>CALL sp_calcular_total_material(1);</code></pre>
+        </div>
+        <p><strong>Explicação simples:</strong></p>
+        <ul class="obj-list">
+          <li><code>DECLARE total DECIMAL(10,2)</code> cria uma variável chamada <code>total</code></li>
+          <li><code>SELECT ... INTO total</code> calcula e guarda o resultado na variável</li>
+          <li><code>SELECT total</code> mostra o resultado na tela</li>
+        </ul>
+        <div class="callout warn">
+          <span class="label">Atenção</span>
+          O <code>DECLARE</code> deve aparecer logo no início do bloco <code>BEGIN</code>, antes dos comandos <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code> ou <code>IF</code>.
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">13</span> Erros comuns no MySQL Workbench</h3>
+        <div class="error-list">
+          <div class="error-item"><span class="err">Esquecer o DELIMITER //</span><span class="fix">Use <b>DELIMITER //</b> antes do CREATE PROCEDURE e <b>DELIMITER ;</b> depois.</span></div>
+          <div class="error-item"><span class="err">Esquecer o CALL</span><span class="fix">Para executar uma procedure, use <b>CALL nome_da_procedure();</b></span></div>
+          <div class="error-item"><span class="err">Criar procedure com nome repetido</span><span class="fix">Use <b>DROP PROCEDURE IF EXISTS nome_da_procedure;</b> ou escolha outro nome.</span></div>
+          <div class="error-item"><span class="err">Colocar DECLARE no meio da procedure</span><span class="fix">DECLARE deve ficar no <b>início</b> do bloco BEGIN.</span></div>
+          <div class="error-item"><span class="err">Não selecionar o banco</span><span class="fix">Execute <b>USE aula_procedure_basica;</b> antes dos comandos.</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">14</span> Comandos úteis para consulta</h3>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">comandos_uteis.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>-- Ver todas as procedures do banco atual
+SHOW PROCEDURE STATUS WHERE Db = 'aula_procedure_basica';
+
+-- Ver o código de uma procedure
+SHOW CREATE PROCEDURE sp_listar_materiais;
+
+-- Apagar uma procedure, se precisar recriar
+DROP PROCEDURE IF EXISTS sp_listar_materiais;
+
+-- Conferir todos os materiais
+SELECT * FROM materiais_obra;</code></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">15</span> Resumo final da aula</h3>
+        <p>Nesta aula, aprendemos que Stored Procedure é uma rotina salva dentro do banco de dados. Ela permite guardar comandos SQL para serem executados depois com <code>CALL</code>.</p>
+        <p>O mini-projeto de materiais de obra mostrou exemplos simples de consulta, cadastro, atualização e validação. Esse tipo de prática ajuda a entender que uma procedure pode automatizar tarefas repetitivas e organizar melhor os comandos SQL.</p>
+        <p><strong>Resumo para memorizar:</strong></p>
+        <div class="sql-card">
+          <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">resumo.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+          <pre><code>DELIMITER //
+
+CREATE PROCEDURE nome_da_procedure()
+BEGIN
+  comandos SQL;
+END //
+
+DELIMITER ;
+
+CALL nome_da_procedure();</code></pre>
+        </div>
+        <div class="callout tip">
+          <span class="label">Conclusão</span>
+          Para aprender procedure, o mais importante é praticar aos poucos: primeiro listar, depois buscar com parâmetro, depois cadastrar, depois atualizar e, por último, validar.
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ATIVIDADES PRÁTICAS ============ -->
+    <section id="atividades" class="block">
+      <div class="block-head">
+        <div class="block-num" style="background:var(--navy);">★</div>
+        <div class="block-head-text">
+          <h2>Atividades Práticas</h2>
+          <span class="tag">Coloque a mão na massa - no MySQL Workbench</span>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">16</span> Atividade guiada - execute na ordem</h3>
+        <p>Marque cada item conforme for concluindo no MySQL Workbench. Siga exatamente esta sequência:</p>
+
+        <div class="progress-label" id="progressLabel">0 de 10 concluídas</div>
+        <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar"></div></div>
+
+        <div class="checklist" id="checklist">
+          <label class="check-item"><input type="checkbox"><span class="step-text">Criar o banco <code>aula_procedure_basica</code></span></label>
+          <label class="check-item"><input type="checkbox"><span class="step-text">Criar a tabela <code>materiais_obra</code></span></label>
+          <label class="check-item"><input type="checkbox"><span class="step-text">Inserir os materiais de teste</span></label>
+          <label class="check-item"><input type="checkbox"><span class="step-text">Criar a procedure <code>sp_listar_materiais</code></span></label>
+          <label class="check-item"><input type="checkbox"><span class="step-text">Executar <code>CALL sp_listar_materiais();</code></span></label>
+          <label class="check-item"><input type="checkbox"><span class="step-text">Criar a procedure <code>sp_buscar_material</code></span></label>
+          <label class="check-item"><input type="checkbox"><span class="step-text">Executar <code>CALL sp_buscar_material(1);</code></span></label>
+          <label class="check-item"><input type="checkbox"><span class="step-text">Criar a procedure <code>sp_cadastrar_material</code></span></label>
+          <label class="check-item"><input type="checkbox"><span class="step-text">Cadastrar um novo material usando <code>CALL</code></span></label>
+          <label class="check-item"><input type="checkbox"><span class="step-text">Criar a procedure <code>sp_adicionar_estoque_validado</code> e testar valores corretos e incorretos</span></label>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">17</span> Exercícios propostos</h3>
+        <p>Resolva os exercícios abaixo no MySQL Workbench. O objetivo é praticar a criação e execução de procedures simples - sem consultar o modelo de resposta antes de tentar.</p>
+
+        <div class="exercise-grid">
+          <div class="exercise-card">
+            <span class="exnum">Exercício 1</span>
+            <p style="margin:0;">Crie uma procedure chamada <code>sp_listar_materiais_baixo_estoque</code> que mostre materiais com quantidade menor que 20.</p>
+          </div>
+          <div class="exercise-card">
+            <span class="exnum">Exercício 2</span>
+            <p style="margin:0;">Crie uma procedure chamada <code>sp_alterar_valor_material</code> que receba o código do material e um novo valor unitário.</p>
+          </div>
+          <div class="exercise-card">
+            <span class="exnum">Exercício 3</span>
+            <p style="margin:0;">Crie uma procedure chamada <code>sp_retirar_estoque</code> que diminua a quantidade de um material.</p>
+          </div>
+          <div class="exercise-card hard">
+            <span class="exnum">Exercício 4</span>
+            <p style="margin:0;">Na procedure de retirar estoque, adicione uma validação para não permitir quantidade menor ou igual a zero.</p>
+          </div>
+          <div class="exercise-card">
+            <span class="exnum">Exercício 5</span>
+            <p style="margin:0;">Execute todas as procedures criadas e confira o resultado usando <code>SELECT</code> ou <code>CALL sp_listar_materiais();</code></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="idx">18</span> Modelo de resposta - Exercício 1</h3>
+        <p>Abaixo há apenas um modelo de resposta para ajudar no primeiro exercício. Os demais devem ser desenvolvidos por você. Tente resolver antes de abrir.</p>
+        <details class="reveal">
+          <summary>Clique para revelar o modelo de resposta</summary>
+          <div class="reveal-body">
+            <div class="sql-card" style="margin-top:6px;">
+              <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span class="filename">sp_listar_materiais_baixo_estoque.sql</span><button class="copy-btn" data-copy>Copiar</button></div>
+              <pre><code>DELIMITER //
+
+CREATE PROCEDURE sp_listar_materiais_baixo_estoque()
+BEGIN
+  SELECT *
+  FROM materiais_obra
+  WHERE quantidadeEstoque < 20;
+END //
+
+DELIMITER ;
+
+CALL sp_listar_materiais_baixo_estoque();</code></pre>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="callout tip">
+        <span class="label">Fim da aula</span>
+        Parabéns por chegar até aqui! Revise o resumo do Momento 2 sempre que precisar relembrar a estrutura básica de uma procedure.
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <strong>Stored Procedure no MySQL - Aula Prática</strong>
+    <span>Mini-projeto Controle Simples de Materiais de Obra · Material didático para aula inicial de banco de dados.</span>
+  </div>
+</footer>
+
+<button class="top-btn" id="topBtn" aria-label="Voltar ao topo">↑</button>
+
+<script>
+  // ---- Syntax highlight leve para blocos SQL ----
+  function highlightSQL(raw){
+    let s = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const placeholders = [];
+    const stash = (html) => { placeholders.push(html); return '\u0000' + (placeholders.length-1) + '\u0000'; };
+    s = s.replace(/(--[^\n]*)/g, (m) => stash('<span class="cmt">'+m+'</span>'));
+    s = s.replace(/'[^']*'/g, (m) => stash('<span class="str">'+m+'</span>'));
+    const kws = ['DELIMITER','CREATE','PROCEDURE','BEGIN','END','SELECT','FROM','WHERE','INSERT','INTO',
+      'VALUES','UPDATE','SET','IF','THEN','SIGNAL','SQLSTATE','DECLARE','CALL','IN','DROP','USE','DATABASE',
+      'TABLE','AUTO_INCREMENT','PRIMARY','KEY','NOT','NULL','DEFAULT','SHOW','STATUS','AS','INT','VARCHAR',
+      'DECIMAL','EXISTS'];
+    const kwRegex = new RegExp('\\b(' + kws.join('|') + ')\\b', 'g');
+    s = s.replace(kwRegex, '<span class="kw">$1</span>');
+    s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => placeholders[parseInt(i,10)]);
+    return s;
+  }
+  document.querySelectorAll('.sql-card code').forEach(el => {
+    el.innerHTML = highlightSQL(el.textContent);
+  });
+
+  // ---- Botão copiar ----
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const code = btn.closest('.sql-card').querySelector('code').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Copiado!';
+        setTimeout(() => { btn.textContent = old; }, 1500);
+      }).catch(() => {
+        btn.textContent = 'Selecione e copie';
+        setTimeout(() => { btn.textContent = 'Copiar'; }, 1500);
+      });
+    });
+  });
+
+  // ---- Checklist com barra de progresso (estado em memória, sem localStorage) ----
+  const checkItems = document.querySelectorAll('#checklist input[type="checkbox"]');
+  const progressBar = document.getElementById('progressBar');
+  const progressLabel = document.getElementById('progressLabel');
+  function updateProgress(){
+    const total = checkItems.length;
+    const done = document.querySelectorAll('#checklist input:checked').length;
+    progressBar.style.width = (done/total*100) + '%';
+    progressLabel.textContent = done + ' de ' + total + ' concluídas';
+  }
+  checkItems.forEach(input => {
+    input.addEventListener('change', () => {
+      input.closest('.check-item').classList.toggle('done', input.checked);
+      updateProgress();
+    });
+  });
+  updateProgress();
+
+  // ---- Navegação ativa on scroll ----
+  const navLinks = document.querySelectorAll('nav.tabs a');
+  const sections = ['inicio','momento1','momento2','atividades'].map(id => document.getElementById(id));
+  const setActive = (id) => {
+    navLinks.forEach(a => a.classList.toggle('active', a.dataset.target === id));
+  };
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) setActive(entry.target.id);
+    });
+  }, { rootMargin: '-40% 0px -50% 0px', threshold: 0 });
+  sections.forEach(sec => sec && observer.observe(sec));
+
+  // ---- Botão voltar ao topo ----
+  const topBtn = document.getElementById('topBtn');
+  window.addEventListener('scroll', () => {
+    topBtn.classList.toggle('show', window.scrollY > 500);
+  });
+  topBtn.addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
+</script>
+
+</body>
+</html>
